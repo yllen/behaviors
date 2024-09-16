@@ -720,8 +720,8 @@ class PluginBehaviorsTicket {
           && ($_SESSION['glpiactiveprofile']['interface'] == 'central')) {
 
          if (strstr($_SERVER['PHP_SELF'], "/front/ticket.form.php")
-             && isset($_POST['id'])
-             && (!isset($_POST['id']) || ($_POST['id'] == 0))) {
+             && ((isset($_POST['id']) && ($_POST['id'] == 0))
+             || !isset($_POST['id']))) {
 
             $config = PluginBehaviorsConfig::getInstance();
 
