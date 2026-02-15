@@ -34,23 +34,22 @@
 class PluginBehaviorsUser {
 
 
-   static private function getUserGroup ($entity, $userid, $filter='', $first=true) {
+   static private function getUserGroup ($entity, $userid, $filter=[], $first=true) {
       global $DB;
 
       $config = PluginBehaviorsConfig::getInstance();
       $dbu    = new DbUtils();
 
-      $where = '';
-      if ($filter) {
-         $where = $filter;
+      $where = ['users_id' => $userid];
+      $where = array_merge($where, $dbu->getEntitiesRestrictCriteria('glpi_groups', '', $entity, true));
+      if (!empty($filter)) {
+         $where = array_merge($where, $filter);
       }
       $query = ['FIELDS'     => ['glpi_groups' => ['id']],
                 'FROM'       => 'glpi_groups_users',
                 'INNER JOIN' => ['glpi_groups' => ['FKEY' => ['glpi_groups' => 'id',
                                                               'glpi_groups_users' => 'groups_id']]],
-                'WHERE'      => ['users_id' => $userid,
-                                 $dbu->getEntitiesRestrictCriteria('glpi_groups','', $entity, true),
-                                 $where]];
+                'WHERE'      => $where];
 
       $rep = [];
       foreach ($DB->request($query) as $data) {
@@ -64,12 +63,12 @@ class PluginBehaviorsUser {
 
 
    static function getRequesterGroup ($entity, $userid, $first=true) {
-      return self::getUserGroup($entity, $userid, '`is_requester`', $first);
+      return self::getUserGroup($entity, $userid, ['glpi_groups.is_requester' => 1], $first);
    }
 
 
    static function getTechnicianGroup ($entity, $userid, $first=true) {
-      return self::getUserGroup($entity, $userid, '`is_assign`', $first);
+      return self::getUserGroup($entity, $userid, ['glpi_groups.is_assign' => 1], $first);
    }
 
 }

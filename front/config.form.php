@@ -31,7 +31,7 @@
  --------------------------------------------------------------------------
  */
 
-include ("../../../inc/includes.php");
+// GLPI 11: includes.php no longer required (handled by single entry point)
 
 // No autoload when plugin is not activated
 require_once('../inc/config.class.php');
@@ -44,5 +44,5 @@ if (isset($_POST["update"])) {
 
    Html::back();
 }
-Html::redirect($CFG_GLPI["root_doc"]."/front/config.form.php?forcetab=".
+Html::redirect($CFG_GLPI["root_doc"] . "/front/config.form.php?forcetab=" .
                urlencode('PluginBehaviorsConfig$1'));

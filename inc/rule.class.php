@@ -48,16 +48,16 @@ class PluginBehaviorsRule extends PluginBehaviorsCommon {
       $crit = [$fkey => $oldid];
 
       $criteria = new RuleCriteria();
-      foreach ($DB->request($criteria->getTable(), $crit) as $data) {
+      foreach ($DB->request(['FROM' => $criteria->getTable(), 'WHERE' => $crit]) as $data) {
          unset($data['id']);
          $data[$fkey] = $clone->getID();
-         $criteria->add(Toolbox::addslashes_deep($data));
+         $criteria->add($data);
       }
       $action = new RuleAction();
-      foreach ($DB->request($action->getTable(), $crit) as $data) {
+      foreach ($DB->request(['FROM' => $action->getTable(), 'WHERE' => $crit]) as $data) {
          unset($data['id']);
          $data[$fkey] = $clone->getID();
-         $action->add(Toolbox::addslashes_deep($data));
+         $action->add($data);
       }
    }
 }

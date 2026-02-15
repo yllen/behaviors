@@ -37,22 +37,22 @@ class PluginBehaviorsConfig extends CommonDBTM {
    static $rightname         = 'config';
 
 
-   static function canCreate() {
+   static function canCreate(): bool {
       return Session::haveRight('config', UPDATE);
    }
 
 
-   static function canView() {
+   static function canView(): bool {
       return Session::haveRight('config', READ);
    }
 
 
-   static function getTypeName($nb=0) {
+   static function getTypeName($nb = 0): string {
       return __('Setup');
    }
 
 
-   function getName($with_comment=0) {
+   function getName($with_comment = 0): string {
       return __('Behaviours', 'behaviors');
    }
 
@@ -76,12 +76,24 @@ class PluginBehaviorsConfig extends CommonDBTM {
       global $DB;
 
       $table = 'glpi_plugin_behaviors_configs';
-      $default_charset   = DBConnection::getDefaultCharset();
-      $default_collation = DBConnection::getDefaultCollation();
-      $default_key_sign  = DBConnection::getDefaultPrimaryKeySignOption();
+      // GLPI 11 compatibility: fallbacks if DBConnection class/API changed or namespaced
+      $default_charset   = 'utf8mb4';
+      $default_collation = 'utf8mb4_unicode_ci';
+      $default_key_sign  = 'UNSIGNED';
+      if (class_exists('DBConnection')) {
+         if (method_exists('DBConnection', 'getDefaultCharset')) {
+            $default_charset = DBConnection::getDefaultCharset();
+         }
+         if (method_exists('DBConnection', 'getDefaultCollation')) {
+            $default_collation = DBConnection::getDefaultCollation();
+         }
+         if (method_exists('DBConnection', 'getDefaultPrimaryKeySignOption')) {
+            $default_key_sign = DBConnection::getDefaultPrimaryKeySignOption();
+         }
+      }
       if (!$DB->tableExists($table)) { //not installed
-
-         $query = "CREATE TABLE `". $table."`(
+         // GLPI 11: use Migration::addPreQuery() so queries run in migration context (direct queries not allowed from plugin)
+         $createQuery = "CREATE TABLE `". $table."`(
                      `id` int $default_key_sign NOT NULL,
                      `use_requester_item_group` tinyint NOT NULL default '0',
                      `use_requester_user_group` tinyint NOT NULL default '0',
@@ -118,14 +130,12 @@ class PluginBehaviorsConfig extends CommonDBTM {
                      PRIMARY KEY  (`id`)
                    ) ENGINE=InnoDB  DEFAULT CHARSET = {$default_charset}
                      COLLATE = {$default_collation} ROW_FORMAT=DYNAMIC";
-         $DB->queryOrDie($query, __('Error in creating glpi_plugin_behaviors_configs', 'behaviors').
-                                 "<br>".$DB->error());
+         $mig->addPreQuery($createQuery, __('Error in creating glpi_plugin_behaviors_configs', 'behaviors'));
 
-         $query = "INSERT INTO `$table`
+         $insertQuery = "INSERT INTO `$table`
                          (id, date_mod)
                    VALUES (1, NOW())";
-         $DB->queryOrDie($query, __('Error during update glpi_plugin_behaviors_configs', 'behaviors').
-                                 "<br>" . $DB->error());
+         $mig->addPreQuery($insertQuery, __('Error during update glpi_plugin_behaviors_configs', 'behaviors'));
 
       } else {
          // Upgrade
@@ -138,14 +148,20 @@ class PluginBehaviorsConfig extends CommonDBTM {
          $mig->addField($table, 'is_ticketdate_locked',     'bool');
 
          // Version 0.80.0 - set_use_date_on_state now handle in GLPI
-         $mig->dropField($table, 'set_use_date_on_state');
+         if ($DB->fieldExists($table, 'set_use_date_on_state')) {
+            $mig->dropField($table, 'set_use_date_on_state');
+         }
 
          // Version 0.80.4 - feature #3171 additional notifications
          $mig->addField($table, 'add_notif',                'bool');
 
          // Version 0.83.0 - groups now have is_requester and is_assign attribute
-         $mig->dropField($table, 'sql_user_group_filter');
-         $mig->dropField($table, 'sql_tech_group_filter');
+         if ($DB->fieldExists($table, 'sql_user_group_filter')) {
+            $mig->dropField($table, 'sql_user_group_filter');
+         }
+         if ($DB->fieldExists($table, 'sql_tech_group_filter')) {
+            $mig->dropField($table, 'sql_tech_group_filter');
+         }
 
          // Version 0.83.1 - prevent update on ticket updated by another user
          $mig->addField($table, 'use_lock',                 'bool');
@@ -175,25 +191,22 @@ class PluginBehaviorsConfig extends CommonDBTM {
          $mig->addField($table, 'clone', 'bool', ['after' => 'groupasset']);
 
          // Version 1.6.0 - delete newtech, newgroup dans newsupplier for notif. Now there are in the core
-         $query = "UPDATE `glpi_notifications`
+         // GLPI 11: use addPostQuery so queries run in migration context (direct queries not allowed from plugin)
+         $mig->addPostQuery("UPDATE `glpi_notifications`
                    SET `event` = 'assign_user'
-                   WHERE `event` = 'plugin_behaviors_ticketnewtech'";
-         $DB->queryOrDie($query, "9.2 change notification assign user to core one");
+                   WHERE `event` = 'plugin_behaviors_ticketnewtech'", "9.2 change notification assign user to core one");
 
-         $query = "UPDATE `glpi_notifications`
+         $mig->addPostQuery("UPDATE `glpi_notifications`
                    SET `event` = 'assign_group'
-                   WHERE `event` = 'plugin_behaviors_ticketnewgrp'";
-         $DB->queryOrDie($query, "9.2 change notification assign group to core one");
+                   WHERE `event` = 'plugin_behaviors_ticketnewgrp'", "9.2 change notification assign group to core one");
 
-         $query = "UPDATE `glpi_notifications`
+         $mig->addPostQuery("UPDATE `glpi_notifications`
                    SET `event` = 'assign_supplier'
-                   WHERE `event` = 'plugin_behaviors_ticketnewsupp'";
-         $DB->queryOrDie($query, "9.2 change notification assign supplier to core one");
+                   WHERE `event` = 'plugin_behaviors_ticketnewsupp'", "9.2 change notification assign supplier to core one");
 
-         $query = "UPDATE `glpi_notifications`
+         $mig->addPostQuery("UPDATE `glpi_notifications`
                    SET `event` = 'observer_user'
-                   WHERE `event` = 'plugin_behaviors_ticketnewwatch'";
-         $DB->queryOrDie($query, "9.2 change notification add watcher to core one");
+                   WHERE `event` = 'plugin_behaviors_ticketnewwatch'", "9.2 change notification add watcher to core one");
 
          $mig->addField($table, 'is_tickettasktodo', 'bool', ['after' => 'clone']);
 
@@ -394,7 +407,7 @@ class PluginBehaviorsConfig extends CommonDBTM {
                       'value'           => $config->fields['comment'],
                       'cols'            => '60',
                       'rows'            => '12',
-                      'enable_ricktext' => false]);
+                      'enable_richtext' => false]);
       echo "</td></tr>";
 
       echo "<tr class='tab_bg_1'>";
@@ -457,7 +470,7 @@ class PluginBehaviorsConfig extends CommonDBTM {
    }
 
 
-   function getTabNameForItem(CommonGLPI $item, $withtemplate=0) {
+   function getTabNameForItem(CommonGLPI $item, $withtemplate = 0): string {
 
       if ($item->getType()=='Config') {
             return self::getName();
@@ -466,7 +479,7 @@ class PluginBehaviorsConfig extends CommonDBTM {
    }
 
 
-   static function displayTabContentForItem(CommonGLPI $item, $tabnum=1, $withtemplate=0) {
+   static function displayTabContentForItem(CommonGLPI $item, $tabnum = 1, $withtemplate = 0): bool {
 
       if ($item->getType()=='Config') {
          self::showConfigForm($item);
@@ -486,7 +499,7 @@ class PluginBehaviorsConfig extends CommonDBTM {
       global $DB, $CFG_GLPI;
 
       $itemtype = $item->getType();
-      if (in_array($item->getType(), $CFG_GLPI["asset_types"])
+      if (!empty($CFG_GLPI['asset_types']) && in_array($item->getType(), $CFG_GLPI['asset_types'])
           && !Session::haveRight($itemtype::$rightname, UPDATE)) {
 
          $config = PluginBehaviorsConfig::getInstance();
@@ -522,7 +535,7 @@ class PluginBehaviorsConfig extends CommonDBTM {
     * @param  $item
    **/
    static function add_default_where($item) {
-      global $DB, $CFG_GLPI;;
+      global $DB, $CFG_GLPI;
 
       $condition = "";
       list($itemtype, $condition) = $item;
@@ -534,7 +547,7 @@ class PluginBehaviorsConfig extends CommonDBTM {
       $dbu = new DbUtils();
 
       $config = PluginBehaviorsConfig::getInstance();
-      if (in_array($itemtype, $CFG_GLPI["asset_types"])
+      if (!empty($CFG_GLPI['asset_types']) && in_array($itemtype, $CFG_GLPI['asset_types'])
           && !Session::haveRight($itemtype::$rightname, UPDATE)) {
 
          $dbu = new DbUtils();

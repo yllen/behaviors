@@ -51,7 +51,7 @@ class PluginBehaviorsTicket_User {
          $crit = ['tickets_id' => $item->input['tickets_id'],
                   'type'       => CommonITILActor::ASSIGN];
 
-         foreach ($DB->request('glpi_tickets_users', $crit) as $data) {
+         foreach ($DB->request(['FROM' => 'glpi_tickets_users', 'WHERE' => $crit]) as $data) {
             if ($data['id'] != $item->getID()) {
                $gu = new Ticket_User();
                $gu->delete($data);
@@ -60,7 +60,7 @@ class PluginBehaviorsTicket_User {
 
        if ($config->getField('single_tech_mode') == 2) {
 
-            foreach ($DB->request('glpi_groups_tickets', $crit) as $data) {
+            foreach ($DB->request(['FROM' => 'glpi_groups_tickets', 'WHERE' => $crit]) as $data) {
                $gu = new Group_Ticket();
                $gu->delete($data);
             }

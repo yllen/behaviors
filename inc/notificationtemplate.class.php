@@ -42,10 +42,10 @@ class PluginBehaviorsNotificationTemplate extends PluginBehaviorsCommon {
       $fkey = $dbu->getForeignKeyFieldForTable($clone->getTable());
       $crit = [$fkey => $oldid];
 
-      foreach ($DB->request($trad->getTable(), $crit) as $data) {
+      foreach ($DB->request(['FROM' => $trad->getTable(), 'WHERE' => $crit]) as $data) {
          unset($data['id']);
          $data[$fkey] = $clone->getID();
-         $trad->add(Toolbox::addslashes_deep($data));
+         $trad->add($data);
       }
    }
 }

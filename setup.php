@@ -91,8 +91,10 @@ function plugin_init_behaviors() {
 
    $PLUGIN_HOOKS['csrf_compliant']['behaviors'] = true;
 
-   foreach ($CFG_GLPI["asset_types"] as $type) {
-      $PLUGIN_HOOKS['item_can']['behaviors'][$type] = [$type => ['PluginBehaviorsConfig', 'item_can']];
+   if (!empty($CFG_GLPI['asset_types'])) {
+      foreach ($CFG_GLPI['asset_types'] as $type) {
+         $PLUGIN_HOOKS['item_can']['behaviors'][$type] = [$type => ['PluginBehaviorsConfig', 'item_can']];
+      }
    }
 
    $PLUGIN_HOOKS['add_default_where']['behaviors'] = ['PluginBehaviorsConfig', 'add_default_where'];
@@ -103,13 +105,18 @@ function plugin_init_behaviors() {
 function plugin_version_behaviors() {
 
    return ['name'           => __('Behaviours', 'behaviors'),
-           'version'        => '2.7.3',
+           'version'        => '2.8.0',
            'license'        => 'AGPLv3+',
-           'author'         => 'Remi Collet, Nelly Mahu-Lasson',
-           'homepage'       => 'https://github.com/yllen/behaviors',
+           'author'         => 'Lokmane BENAZIZA (GLPI 11), Remi Collet, Nelly Mahu-Lasson',
+           'homepage'       => 'https://github.com/loulouontop/behaviors-GLPI-11',
            'minGlpiVersion' => '10.0.5',
            'requirements'   => ['glpi' => ['min' => '10.0.5',
-                                           'max' => '10.1.0']]];
+                                           'max' => '11.99']]];
+}
+
+// Optional: check prerequisites before install (GLPI 11 may require this)
+function plugin_behaviors_check_prerequisites() {
+   return true;
 }
 
 // Check configuration process for plugin : need to return true if succeeded

@@ -78,7 +78,7 @@ class PluginBehaviorsCommon extends CommonGLPI {
    }
 
 
-   function getTabNameForItem(CommonGLPI $item, $withtemplate=0) {
+   function getTabNameForItem(CommonGLPI $item, $withtemplate = 0): string {
 
       $config = PluginBehaviorsConfig::getInstance();
 
@@ -137,7 +137,7 @@ class PluginBehaviorsCommon extends CommonGLPI {
    }
 
 
-   static function displayTabContentForItem(CommonGLPI $item, $tabnum=1, $withtemplate=0) {
+   static function displayTabContentForItem(CommonGLPI $item, $tabnum = 1, $withtemplate = 0): bool {
 
       if (array_key_exists($item->getType(), self::$clone_types)
           && $item->canUpdate()) {
@@ -161,7 +161,7 @@ class PluginBehaviorsCommon extends CommonGLPI {
       // Read original and prepare clone
       $item->check($param['id'], READ);
 
-      $input = ToolBox::addslashes_deep($item->fields);
+      $input = $item->fields;
       $input['name']    = $param['name'];
       $input['_add']    = 1;
       $input['_old_id'] = $input['id'];
@@ -205,8 +205,8 @@ class PluginBehaviorsCommon extends CommonGLPI {
       if ($clone->dohistory) {
          $changes[0] = '0';
          $changes[1] = '';
-         $changes[2] = addslashes(sprintf(__('%1$s %2$s'), __('Clone of', 'behaviors'),
-                                             $item->getNameID(0, true)));
+         $changes[2] = sprintf(__('%1$s %2$s'), __('Clone of', 'behaviors'),
+                                             $item->getNameID(0, true));
          Log::history($clone->getID(), $clone->getType(), $changes, 0,
                       Log::HISTORY_LOG_SIMPLE_MESSAGE);
       }
@@ -285,8 +285,8 @@ class PluginBehaviorsCommon extends CommonGLPI {
          }
 
          if ($config->getField('is_tickettasktodo')) {
-            foreach ($DB->request('glpi_tickettasks',
-                                 ['tickets_id' => $obj->getField('id')]) as $task) {
+            foreach ($DB->request(['FROM' => 'glpi_tickettasks',
+                                 'WHERE' => ['tickets_id' => $obj->getField('id')]]) as $task) {
                if ($task['state'] == 1) {
                   $warnings[] = __("You cannot solve/close a ticket with task do to", 'behaviors');
                   break;
@@ -297,8 +297,8 @@ class PluginBehaviorsCommon extends CommonGLPI {
 
       if ($obj->getType() == 'Problem') {
          if ($config->getField('is_problemtasktodo')) {
-            foreach ($DB->request('glpi_problemtasks',
-                                 ['problems_id' => $obj->getField('id')]) as $task) {
+            foreach ($DB->request(['FROM' => 'glpi_problemtasks',
+                                 'WHERE' => ['problems_id' => $obj->getField('id')]]) as $task) {
                if ($task['state'] == 1) {
                   $warnings[] = __("You cannot solve/close a problem with task do to", 'behaviors');
                   break;
@@ -309,8 +309,8 @@ class PluginBehaviorsCommon extends CommonGLPI {
 
       if ($obj->getType() == 'Change') {
          if ($config->getField('is_changetasktodo')) {
-            foreach ($DB->request('glpi_changetasks',
-                                 ['changes_id' => $obj->getField('id')]) as $task) {
+            foreach ($DB->request(['FROM' => 'glpi_changetasks',
+                                 'WHERE' => ['changes_id' => $obj->getField('id')]]) as $task) {
                if ($task['state'] == 1) {
                   $warnings[] = __("You cannot solve/close a change with task do to", 'behaviors');
                   break;

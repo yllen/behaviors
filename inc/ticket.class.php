@@ -130,34 +130,43 @@ class PluginBehaviorsTicket {
       $userlinktable = $dbu->getTableForItemType($target->obj->userlinkclass);
       $fkfield       = $target->obj->getForeignKeyField();
 
-      $last = "SELECT MAX(`id`) AS lastid
-               FROM `$userlinktable`
-               WHERE `$userlinktable`.`$fkfield` = '".$target->obj->fields["id"]."'
-                     AND `$userlinktable`.`type` = '$type'";
+      $last = ['SELECT' => ['MAX' => 'id AS lastid'],
+               'FROM'   => $userlinktable,
+               'WHERE'  => [$userlinktable . '.' . $fkfield => $target->obj->fields["id"],
+                            $userlinktable . '.type' => $type]];
       $result = $DB->request($last);
 
-      $querylast = '';
-       if ($data = $result->current()) {
+      $queryWhere = [$userlinktable . '.' . $fkfield => $target->obj->fields["id"],
+                     $userlinktable . '.type' => $type];
+      if ($data = $result->current()) {
          $object = new $target->obj->userlinkclass();
          if ($object->getFromDB($data['lastid'])) {
-            $querylast = " AND `$userlinktable`.`users_id` = '".$object->fields['users_id']."'";
+            $queryWhere[$userlinktable . '.users_id'] = $object->fields['users_id'];
          }
       }
 
+      $entityCriteria = $dbu->getEntitiesRestrictCriteria('glpi_profiles_users', 'entities_id', $target->getEntity(), true);
+      $queryWhere = array_merge($queryWhere, $entityCriteria);
+
       //Look for the user by his id
-      $query =  "SELECT DISTINCT `glpi_users`.`id` AS users_id,
-                                 `glpi_users`.`language` AS language,
-                                 `$userlinktable`.`use_notification` AS notif,
-                                 `$userlinktable`.`alternative_email` AS altemail
-                 FROM `$userlinktable`
-                 LEFT JOIN `glpi_users` ON (`$userlinktable`.`users_id` = `glpi_users`.`id`)
-                 INNER JOIN `glpi_profiles_users`
-                    ON (`glpi_profiles_users`.`users_id` = `glpi_users`.`id` ".
-                        $dbu->getEntitiesRestrictRequest("AND", "glpi_profiles_users", "entities_id",
-                                                         $target->getEntity(), true).")
-                 WHERE `$userlinktable`.`$fkfield` = '".$target->obj->fields["id"]."'
-                       AND `$userlinktable`.`type` = '$type'
-                       $querylast";
+      $query = ['SELECT' => [
+                   'glpi_users.id AS users_id',
+                   'glpi_users.language AS language',
+                   $userlinktable . '.use_notification AS notif',
+                   $userlinktable . '.alternative_email AS altemail'
+                ],
+                'FROM'   => $userlinktable,
+                'LEFT JOIN' => [
+                   'glpi_users' => [
+                      'FKEY' => [$userlinktable => 'users_id', 'glpi_users' => 'id']
+                   ]
+                ],
+                'INNER JOIN' => [
+                   'glpi_profiles_users' => [
+                      'FKEY' => ['glpi_users' => 'id', 'glpi_profiles_users' => 'users_id']
+                   ]
+                ],
+                'WHERE'  => $queryWhere];
 
       foreach ($DB->request($query) as $data) {
          //Add the user email and language in the notified users list
@@ -630,8 +639,8 @@ class PluginBehaviorsTicket {
             }
          }
          if ($config->getField('is_tickettasktodo')) {
-            foreach($DB->request('glpi_tickettasks',
-                                 ['tickets_id' => $ticket->getField('id')]) as $task) {
+            foreach($DB->request(['FROM' => 'glpi_tickettasks',
+                                 'WHERE' => ['tickets_id' => $ticket->getField('id')]]) as $task) {
                if ($task['state'] == 1) {
                   Session::addMessageAfterRedirect(__("You cannot solve/close a ticket with task do to",
                                                    'behaviors'), true, ERROR);
@@ -721,7 +730,7 @@ class PluginBehaviorsTicket {
 
          if (strstr($_SERVER['PHP_SELF'], "/front/ticket.form.php")
              && isset($_POST['id'])
-             && (!isset($_POST['id']) || ($_POST['id'] == 0))) {
+             && ($_POST['id'] == 0)) {
 
             $config = PluginBehaviorsConfig::getInstance();
 
@@ -931,7 +940,7 @@ class PluginBehaviorsTicket {
 
       // add items of tickets source
       $item = new Item_Ticket();
-      foreach ($DB->request($item->getTable(), $crit) as $dataitem) {
+      foreach ($DB->request(['FROM' => $item->getTable(), 'WHERE' => $crit]) as $dataitem) {
          $input = ['itemtype'    => $dataitem['itemtype'],
                    'items_id'    => $dataitem['items_id'],
                    'tickets_id'  => $clone->getField('id')];
@@ -949,8 +958,8 @@ class PluginBehaviorsTicket {
                                      ['itemtype' => 'Ticket',
                                       'items_id'  => $oldid])) {
          $docitem = new Document_Item();
-         foreach ($DB->request("glpi_documents_items", ['itemtype' => 'Ticket',
-                                                        'items_id' => $oldid]) as $doc) {
+         foreach ($DB->request(['FROM' => 'glpi_documents_items', 'WHERE' => ['itemtype' => 'Ticket',
+                                                        'items_id' => $oldid]]) as $doc) {
             $inputdoc = ['documents_id' => $doc['documents_id'],
                          'items_id'     => $clone->getField('id'),
                          'itemtype'     => 'Ticket',
@@ -967,27 +976,30 @@ class PluginBehaviorsTicket {
 
       $dbu= new DbUtils();
 
-      // members/managers of the group allowed on object entity
-      // filter group with 'is_assign' (attribute can be unset after notification)
-      $query = "SELECT DISTINCT `glpi_users`.`id` AS users_id,
-                               `glpi_users`.`language` AS language
-               FROM `glpi_groups_users`
-               INNER JOIN `glpi_users` ON (`glpi_groups_users`.`users_id` = `glpi_users`.`id`)
-               INNER JOIN `glpi_profiles_users`
-                     ON (`glpi_profiles_users`.`users_id` = `glpi_users`.`id` ".
-                         $dbu->getEntitiesRestrictRequest("AND", "glpi_profiles_users", "entities_id",
-                                                          $target->getEntity(), true).")
-                           INNER JOIN `glpi_groups` ON (`glpi_groups_users`.`groups_id` = `glpi_groups`.`id`)
-                           WHERE `glpi_groups_users`.`groups_id` = '$group_id'
-                           AND `glpi_groups`.`is_notify`";
-
+      $where = [
+         'glpi_groups_users.groups_id' => $group_id,
+         'glpi_groups.is_notify' => 1
+      ];
+      $where = array_merge($where, $dbu->getEntitiesRestrictCriteria('glpi_profiles_users', 'entities_id', $target->getEntity(), true));
       if ($manager == 1) {
-         $query .= " AND `glpi_groups_users`.`is_manager` ";
+         $where['glpi_groups_users.is_manager'] = 1;
       } else if ($manager == 2) {
-         $query .= " AND NOT `glpi_groups_users`.`is_manager` ";
+         $where['glpi_groups_users.is_manager'] = 0;
       }
 
-      foreach ($DB->request($query, '', true) as $data) {
+      $query = [
+         'SELECT' => ['glpi_users.id AS users_id', 'glpi_users.language AS language'],
+         'DISTINCT' => true,
+         'FROM' => 'glpi_groups_users',
+         'INNER JOIN' => [
+            'glpi_users' => ['FKEY' => ['glpi_groups_users' => 'users_id', 'glpi_users' => 'id']],
+            'glpi_profiles_users' => ['FKEY' => ['glpi_users' => 'id', 'glpi_profiles_users' => 'users_id']],
+            'glpi_groups' => ['FKEY' => ['glpi_groups_users' => 'groups_id', 'glpi_groups' => 'id']]
+         ],
+         'WHERE' => $where
+      ];
+
+      foreach ($DB->request($query) as $data) {
         $target->addToRecipientsList($data);
       }
    }

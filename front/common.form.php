@@ -31,7 +31,7 @@
  --------------------------------------------------------------------------
  */
 
-include ("../../../inc/includes.php");
+// GLPI 11: includes.php no longer required
 
 $config = new PluginBehaviorsCommon();
 if (isset($_POST["_clone"])) {
@@ -39,4 +39,5 @@ if (isset($_POST["_clone"])) {
 
    Html::back();
 }
-Html::displayErrorAndDie('Lost!');
+Session::addMessageAfterRedirect(__('Invalid request', 'behaviors'), true, ERROR);
+Html::back();

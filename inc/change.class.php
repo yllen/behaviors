@@ -78,15 +78,15 @@ class PluginBehaviorsChange {
 
       if (isset($change->input['status'])
           && in_array($change->input['status'], array_merge(Change::getSolvedStatusArray(),
-                                                            Change::getclosedStatusArray()))) {
+                                                            Change::getClosedStatusArray()))) {
 
-         $soluce = $DB->request('glpi_itilsolutions',
-                                ['itemtype'   => 'Change',
-                                 'items_id'   => $change->input['id']]);
+         $soluce = $DB->request(['FROM' => 'glpi_itilsolutions',
+                                'WHERE' => ['itemtype'   => 'Change',
+                                 'items_id'   => $change->input['id']]]);
 
          if ($config->getField('is_changetasktodo')) {
-            foreach($DB->request('glpi_changetasks',
-                                 ['changes_id' => $change->getField('id')]) as $task) {
+            foreach($DB->request(['FROM' => 'glpi_changetasks',
+                                 'WHERE' => ['changes_id' => $change->getField('id')]]) as $task) {
                if ($task['state'] == 1) {
                   Session::addMessageAfterRedirect(__("You cannot solve/close a change with task do to",
                                                    'behaviors'), true, ERROR);

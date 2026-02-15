@@ -52,11 +52,11 @@ class PluginBehaviorsProblem {
 
       if (isset($problem->input['status'])
           && in_array($problem->input['status'], array_merge(Problem::getSolvedStatusArray(),
-                                                             Problem::getclosedStatusArray()))) {
+                                                             Problem::getClosedStatusArray()))) {
 
-         $soluce = $DB->request('glpi_itilsolutions',
-                                ['itemtype'   => 'Problem',
-                                 'items_id'   => $problem->input['id']]);
+         $soluce = $DB->request(['FROM' => 'glpi_itilsolutions',
+                                'WHERE' => ['itemtype'   => 'Problem',
+                                 'items_id'   => $problem->input['id']]]);
 
          if ($config->getField('is_problemsolutiontype_mandatory')
              && !count($soluce)) {

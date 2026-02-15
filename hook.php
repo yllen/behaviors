@@ -33,23 +33,36 @@
 
 
 function plugin_behaviors_install() {
+   try {
+      $migration = new Migration(270);
 
-   $migration = new Migration(270);
+      // No autoload when plugin is not activated
+      require_once(__DIR__ . '/inc/config.class.php');
+      PluginBehaviorsConfig::install($migration);
 
-   // No autoload when plugin is not activated
-   require_once('inc/config.class.php');
-   PluginBehaviorsConfig::install($migration);
+      $migration->executeMigration();
 
-   $migration->executeMigration();
-
-   return true;
+      return true;
+   } catch (Throwable $e) {
+      if (class_exists('Toolbox') && method_exists('Toolbox', 'logError')) {
+         Toolbox::logError('Behaviors plugin install failed: ' . $e->getMessage());
+      }
+      if (class_exists('Session') && method_exists('Session', 'addMessageAfterRedirect')) {
+         Session::addMessageAfterRedirect(
+            'Behaviors plugin install failed: ' . $e->getMessage(),
+            true,
+            ERROR
+         );
+      }
+      return false;
+   }
 }
 
 
 function plugin_behaviors_uninstall() {
 
    // No autoload when plugin is not activated
-   require 'inc/config.class.php';
+   require __DIR__ . '/inc/config.class.php';
 
    $migration = new Migration(270);
 

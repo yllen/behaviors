@@ -106,8 +106,8 @@ class PluginBehaviorsITILSolution {
             return;
          }
          if ($config->getField('is_tickettasktodo')) {
-            foreach($DB->request('glpi_tickettasks',
-                                 ['tickets_id' => $ticket->getField('id')]) as $task) {
+            foreach($DB->request(['FROM' => 'glpi_tickettasks',
+                                 'WHERE' => ['tickets_id' => $ticket->getField('id')]]) as $task) {
                if ($task['state'] == 1) {
                   $soluce->input = false;
                   Session::addMessageAfterRedirect(__("You cannot solve/close a ticket with task do to",
@@ -131,8 +131,8 @@ class PluginBehaviorsITILSolution {
             return;
          }
          if ($config->getField('is_problemtasktodo')) {
-            foreach($DB->request('glpi_problemtasks',
-                                 ['problems_id' => $problem->getField('id')]) as $task) {
+            foreach($DB->request(['FROM' => 'glpi_problemtasks',
+                                 'WHERE' => ['problems_id' => $problem->getField('id')]]) as $task) {
                if ($task['state'] == 1) {
                   $soluce->input = false;
                   Session::addMessageAfterRedirect(__("You cannot solve/close a problem with task do to",
@@ -149,8 +149,8 @@ class PluginBehaviorsITILSolution {
           && $soluce->input['itemtype'] == 'Change') {
 
          if ($config->getField('is_changetasktodo')) {
-            foreach($DB->request('glpi_changetasks',
-                                 ['changes_id' => $change->getField('id')]) as $task) {
+            foreach($DB->request(['FROM' => 'glpi_changetasks',
+                                 'WHERE' => ['changes_id' => $change->getField('id')]]) as $task) {
                if ($task['state'] == 1) {
                   $soluce->input = false;
                   Session::addMessageAfterRedirect(__("You cannot solve/close a change with task do to",
